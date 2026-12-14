@@ -1,4 +1,4 @@
-# GTA6 Auto-Tuner
+# GTA6 Auto-Tuner v1.0.0
 
 <p align="center">
   <img src="src-tauri/icons/icon.png" alt="GTA6 Auto-Tuner Logo" width="112" />
@@ -26,6 +26,8 @@
   - Расчёт безопасного бюджета с учётом резерва ОС (`1228 MB`), двойного фреймбуфера (SDR 4 BPP / HDR 8 BPP) и `10%` overhead.
   - Автоподбор лимитов `--card-budget`, `--stream-budget` и профиля консоли (`series-s` / `series-x`) с синхронизацией скриптов запуска (`GTA6-VODKA.cmd` / `.vbs`).
 - **Анти-гостинг на высокой скорости:** отключает `vrs_enabled`, `aim_vignette`, `motion_blur`, снижает `upscaler_sharpening` до `0.2` и по умолчанию держит `FSR Frame Generation = off` на картах без аппаратного DLSS-G (RTX 20/30, AMD), чтобы быстрые машины не двоились снизу экрана.
+- **Запуск игры прямо из лаунчера (`▶ Играть` / `▶ Запустить игру`):**
+  - Автоматически определяет и запускает точку входа твоего порта (`GTA6-VODKA.cmd`, `GTA6.cmd`, `GTA6-VODKA.vbs`, `vodka-launcher.exe`, `GTA6Launcher.exe`, `AmericasLauncher.exe`, `darner2.exe`, `darner.exe`, `oceandrive.exe`, `tequila.exe`, `bin\larp.exe` и др.) в отдельном независимом процессе — прямо после применения пресета.
 - **Безопасное применение и откат в 1 клик:**
   - Сохраняет исходный порядок ключей и все комментарии `settings.ini`, очищает устаревшие ключи VODKA.
   - Перед каждой записью создаёт бэкап в `%APPDATA%\GTA6AutoTuner\backups\{timestamp}\` с автоматической ротацией последних 10 копий.

@@ -189,3 +189,10 @@ export interface BenchmarkSnapshot {
   peakVramMb: number;
   hitchCount: number;
 }
+
+export interface LaunchInfo {
+  canLaunch: boolean;
+  portName: string;
+  targetName: string | null;
+  targetPath: string | null;
+}

@@ -305,6 +305,30 @@ body {
   background: rgba(0, 229, 255, 0.16);
 }
 
+.btn-dir {
+  max-width: 148px;
+}
+
+.btn-dir span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.btn-play-nav {
+  border-color: rgba(16, 245, 160, 0.45);
+  background: linear-gradient(135deg, rgba(16, 245, 160, 0.18), rgba(0, 229, 255, 0.12));
+  color: var(--accent-emerald);
+  box-shadow: 0 0 18px rgba(16, 245, 160, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.btn-play-nav:hover:not(:disabled) {
+  border-color: var(--accent-emerald);
+  background: linear-gradient(135deg, rgba(16, 245, 160, 0.28), rgba(0, 229, 255, 0.2));
+  color: #ffffff;
+  box-shadow: 0 0 24px rgba(16, 245, 160, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
 .btn-sm {
   padding: 5px 10px;
   font-size: 11.5px;
@@ -981,8 +1005,37 @@ tr.diff-neutral .col-after { color: var(--accent-cyan); }
   animation: cta-sheen 4s ease-in-out infinite;
 }
 
+.btn-launch-cta {
+  min-width: 204px;
+  padding: 13px 20px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(16, 245, 160, 0.18), rgba(0, 229, 255, 0.1));
+  border: 1px solid rgba(16, 245, 160, 0.5);
+  box-shadow: 0 8px 24px rgba(16, 245, 160, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+  color: var(--accent-emerald);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: border-color 180ms var(--ease-snappy), background 180ms var(--ease-snappy), color 180ms, box-shadow 200ms, transform 140ms;
+}
+
+.btn-launch-cta:hover:not(:disabled) {
+  border-color: var(--accent-emerald);
+  background: linear-gradient(135deg, rgba(16, 245, 160, 0.3), rgba(0, 229, 255, 0.18));
+  color: #ffffff;
+  box-shadow: 0 10px 28px rgba(16, 245, 160, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  transform: translateY(-1.5px);
+}
+
+.btn-launch-cta:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
 .btn-rollback {
-  min-width: 176px;
+  min-width: 152px;
   padding: 13px 18px;
   border-radius: 13px;
   background: rgba(255, 255, 255, 0.05);

@@ -26,7 +26,7 @@
           <div class="brand-text">
             <div class="brand-row">
               <h1 id="app-title" class="app-title">GTA6 Auto-Tuner</h1>
-              <span class="badge-live">APEX HUD</span>
+              <span class="badge-live">v1.0</span>
             </div>
             <div class="status-row">
               <span id="status-dot" class="status-dot"></span>
@@ -47,12 +47,15 @@
           <button id="btn-guide" type="button" class="btn-glass" title="Инструкция">
             <span>?</span>
           </button>
-          <button id="btn-game-dir" type="button" class="btn-glass">
+          <button id="btn-game-dir" type="button" class="btn-glass btn-dir">
             <span id="game-dir-label">Поиск папки...</span>
           </button>
           <button id="btn-rescan" type="button" class="btn-glass btn-cyan-ring">
             <span id="rescan-ico" class="rescan-glyph">↻</span>
             <span>Скан</span>
+          </button>
+          <button id="btn-play-nav" type="button" class="btn-glass btn-play-nav" disabled title="Сначала укажи папку порта">
+            <span>▶ Играть</span>
           </button>
         </div>
       </div>
@@ -286,6 +289,9 @@
             <span class="cta-sheen" aria-hidden="true"></span>
             <span>⚡ Применить пресет</span>
           </button>
+          <button id="btn-play-footer" type="button" class="btn-launch-cta" disabled title="Сначала укажи папку порта">
+            <span id="play-footer-label">▶ Запустить игру</span>
+          </button>
           <button id="btn-rollback" type="button" class="btn-rollback" disabled>
             ↺ Откат (0)
           </button>
@@ -442,6 +448,11 @@
           <li>
             <strong>Диагност и До / После.</strong> Во вкладке <code>Диагност</code> анализируй фризы из
             <code>last-run.log</code>, а в <code>До / После</code> фиксируй реальный прирост FPS с оверлея <code>F9</code>.
+          </li>
+          <li>
+            <strong>Запуск игры прямо из лаунчера.</strong> После применения настроек жми
+            <code>▶ Запустить игру</code> (или <code>▶ Играть</code> в верхнем меню) — утилита сама
+            найдёт и запустит <code>GTA6-VODKA.cmd</code>, <code>vodka-launcher.exe</code> или бинарник твоего порта.
           </li>
           <li>
             <strong>Автобэкап и откат в 1 клик.</strong> Перед каждой записью сохраняется копия (последние 10) —

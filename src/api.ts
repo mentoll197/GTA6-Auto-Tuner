@@ -6,6 +6,7 @@ import type {
   BenchmarkSnapshot,
   HardwareInfo,
   HardwareRecommendation,
+  LaunchInfo,
   LogDiagnosis,
   Preset,
   PresetResult,
@@ -80,5 +81,13 @@ export const api = {
 
   clearBenchmarks(): Promise<void> {
     return invoke<void>('clear_benchmarks');
+  },
+
+  getLaunchInfo(): Promise<LaunchInfo> {
+    return invoke<LaunchInfo>('get_launch_info');
+  },
+
+  launchGame(): Promise<string> {
+    return invoke<string>('launch_game');
   },
 };

@@ -2,6 +2,7 @@ mod backup;
 mod config;
 mod diagnostics;
 mod hardware;
+mod launcher;
 mod settings_ini;
 mod upscaler;
 mod vram_budget;
@@ -10,6 +11,7 @@ use backup::BackupMeta;
 use config::AppConfig;
 use diagnostics::{BenchmarkSnapshot, LogDiagnosis};
 use hardware::HardwareInfo;
+use launcher::LaunchInfo;
 use settings_ini::{HardwareRecommendation, PresetResult, TuneParams};
 use std::fs;
 use std::path::Path;
@@ -218,6 +220,20 @@ fn clear_benchmarks() -> Result<(), String> {
     diagnostics::clear_benchmarks().map_err(err_to_string)
 }
 
+/// Возвращает информацию о доступном способе запуска игры из папки порта
+#[tauri::command]
+fn get_launch_info() -> Result<LaunchInfo, String> {
+    let cfg = config::load_config().map_err(err_to_string)?;
+    Ok(launcher::resolve_launch_target(cfg.game_dir.as_deref()))
+}
+
+/// Запускает GTA VI напрямую через найденный скрипт/лаунчер порта
+#[tauri::command]
+fn launch_game() -> Result<String, String> {
+    let cfg = config::load_config().map_err(err_to_string)?;
+    launcher::launch_game(cfg.game_dir.as_deref()).map_err(err_to_string)
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -237,6 +253,8 @@ pub fn run() {
             list_benchmarks,
             save_benchmark,
             clear_benchmarks,
+            get_launch_info,
+            launch_game,
         ])
         .run(tauri::generate_context!())
         .expect("Ошибка запуска Tauri-приложения GTA6 Auto-Tuner");

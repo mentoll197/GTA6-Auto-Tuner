@@ -29,6 +29,7 @@ const elStatusDot = document.getElementById('status-dot') as HTMLElement;
 const elScanStatus = document.getElementById('scan-status') as HTMLElement;
 const elRescanBtn = document.getElementById('btn-rescan') as HTMLButtonElement;
 const elRescanIco = document.getElementById('rescan-ico') as HTMLElement;
+const elPlayNavBtn = document.getElementById('btn-play-nav') as HTMLButtonElement;
 
 // Hardware cards
 const elGpuName = document.getElementById('gpu-name') as HTMLElement;
@@ -73,6 +74,8 @@ const elDiffBody = document.getElementById('diff-tbody') as HTMLTableSectionElem
 const elTargetPath = document.getElementById('target-ini-path') as HTMLElement;
 
 const elApplyBtn = document.getElementById('btn-apply') as HTMLButtonElement;
+const elPlayFooterBtn = document.getElementById('btn-play-footer') as HTMLButtonElement;
+const elPlayFooterLabel = document.getElementById('play-footer-label') as HTMLElement;
 const elRollbackBtn = document.getElementById('btn-rollback') as HTMLButtonElement;
 const elToasts = document.getElementById('toast-container') as HTMLElement;
 
@@ -175,12 +178,13 @@ async function performFullScan(): Promise<void> {
   });
 
   try {
-    const [config, hardware, backups, diagnosis, benchmarks] = await Promise.all([
+    const [config, hardware, backups, diagnosis, benchmarks, launchInfo] = await Promise.all([
       api.getConfig(),
       api.scanHardware(),
       api.listBackups(),
       api.analyzeLog().catch(() => null),
       api.listBenchmarks().catch(() => []),
+      api.getLaunchInfo().catch(() => null),
     ]);
 
     const recommendation = await api.recommendHardware(hardware);
@@ -196,6 +200,7 @@ async function performFullScan(): Promise<void> {
       backups,
       diagnosis,
       benchmarks,
+      launchInfo,
       preset: recommendation.recommendedPreset,
       resolution: presetResult.resolution,
       frameGen: recommendation.recommendedFrameGen,
@@ -389,6 +394,18 @@ function render(state: Readonly<AppState>): void {
   }
 
   elApplyBtn.disabled = state.isScanning || state.isBusy || !state.presetResult;
+  const canLaunch = Boolean(state.launchInfo?.canLaunch);
+  const launchTooltip = canLaunch
+    ? `Запустить ${state.launchInfo?.portName ?? 'GTA6'} через ${state.launchInfo?.targetName ?? 'лаунчер'}`
+    : 'Укажи папку порта (VODKA / Larp), чтобы запускать игру прямо отсюда';
+  elPlayNavBtn.disabled = state.isScanning || state.isBusy || !canLaunch;
+  elPlayNavBtn.title = launchTooltip;
+  elPlayFooterBtn.disabled = state.isScanning || state.isBusy || !canLaunch;
+  elPlayFooterBtn.title = launchTooltip;
+  elPlayFooterLabel.textContent = canLaunch && state.launchInfo?.portName
+    ? `▶ Запустить ${state.launchInfo.portName}`
+    : '▶ Запустить игру';
+
   const backupCount = state.backups.length;
   elRollbackBtn.textContent = `↺ Откат (${backupCount})`;
   elRollbackBtn.disabled = state.isScanning || state.isBusy || backupCount === 0;
@@ -541,14 +558,34 @@ elGameDirBtn.addEventListener('click', async () => {
   try {
     const picked = await api.selectGameDir();
     if (!picked) return;
-    const config = await api.getConfig();
-    store.setState({ config });
+    const [config, launchInfo] = await Promise.all([
+      api.getConfig(),
+      api.getLaunchInfo().catch(() => null),
+    ]);
+    store.setState({ config, launchInfo });
     store.notify('info', `Папка выбрана: ${picked}`);
     await recalculatePreset();
   } catch (err) {
     store.notify('error', `Ошибка выбора папки: ${String(err)}`);
   }
 });
+
+async function handleLaunchGame(triggerBtn: HTMLButtonElement): Promise<void> {
+  if (!store.getState().launchInfo?.canLaunch) return;
+  store.setState({ isBusy: true });
+  try {
+    const launchedTarget = await api.launchGame();
+    store.setState({ isBusy: false });
+    playApplyPulse(elVramRingWrap, triggerBtn);
+    store.notify('success', `Запускаю игру через ${launchedTarget}`);
+  } catch (err) {
+    store.setState({ isBusy: false });
+    store.notify('error', `Не удалось запустить игру: ${String(err)}`);
+  }
+}
+
+elPlayNavBtn.addEventListener('click', () => void handleLaunchGame(elPlayNavBtn));
+elPlayFooterBtn.addEventListener('click', () => void handleLaunchGame(elPlayFooterBtn));
 
 for (const btn of elPresetButtons) {
   btn.addEventListener('click', () => {

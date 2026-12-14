@@ -8,6 +8,7 @@ import type {
   FrameGenChoice,
   HardwareInfo,
   HardwareRecommendation,
+  LaunchInfo,
   LogDiagnosis,
   Preset,
   PresetResult,
@@ -27,6 +28,7 @@ export interface AppState {
   backups: BackupMeta[];
   diagnosis: LogDiagnosis | null;
   benchmarks: BenchmarkSnapshot[];
+  launchInfo: LaunchInfo | null;
   isScanning: boolean;
   isBusy: boolean;
   showRollbackModal: boolean;
@@ -49,6 +51,7 @@ const initialState: AppState = {
   backups: [],
   diagnosis: null,
   benchmarks: [],
+  launchInfo: null,
   isScanning: false,
   isBusy: false,
   showRollbackModal: false,

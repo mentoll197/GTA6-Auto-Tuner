@@ -1,6 +1,6 @@
 [package]
 name = "gta6-auto-tuner"
-version = "0.1.0"
+version = "1.0.0"
 description = "Десктопная утилита автооптимизации settings.ini для GTA6 под железо ПК"
 authors = ["GTA6 Auto-Tuner Team"]
 edition = "2021"
