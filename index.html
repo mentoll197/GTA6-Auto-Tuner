@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GTA6 Auto-Tuner — Apex HUD</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Фоновый HUD-холст с частицами телеметрии + световой горизонт -->
+    <canvas id="hud-canvas" class="hud-canvas" aria-hidden="true"></canvas>
+    <div class="hud-atmosphere" aria-hidden="true"></div>
+
+    <!-- Плавающая Liquid Glass панель навигации -->
+    <header class="hud-nav">
+      <div class="nav-inner liquid-glass">
+        <div class="nav-left">
+          <div class="brand-crest" aria-hidden="true">
+            <span>VI</span>
+          </div>
+          <div class="brand-text">
+            <div class="brand-row">
+              <h1 id="app-title" class="app-title">GTA6 Auto-Tuner</h1>
+              <span class="badge-live">APEX HUD</span>
+            </div>
+            <div class="status-row">
+              <span id="status-dot" class="status-dot"></span>
+              <span id="scan-status" class="scan-status">Инициализация...</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Вкладки с GSAP-слайдером -->
+        <nav class="nav-tabs" aria-label="Разделы">
+          <div id="nav-indicator" class="nav-indicator" aria-hidden="true"></div>
+          <button type="button" class="nav-link active" data-nav="tuner">Тюнер</button>
+          <button type="button" class="nav-link" data-nav="diagnostics">Диагност</button>
+          <button type="button" class="nav-link" data-nav="compare">До / После</button>
+        </nav>
+
+        <div class="nav-actions">
+          <button id="btn-guide" type="button" class="btn-glass" title="Инструкция">
+            <span>?</span>
+          </button>
+          <button id="btn-game-dir" type="button" class="btn-glass">
+            <span id="game-dir-label">Поиск папки...</span>
+          </button>
+          <button id="btn-rescan" type="button" class="btn-glass btn-cyan-ring">
+            <span id="rescan-ico" class="rescan-glyph">↻</span>
+            <span>Скан</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-shell">
+      <!-- ==================== ВКЛАДКА 1: ТЮНЕР ==================== -->
+      <div id="view-tuner" class="tab-view">
+        <!-- Bento Telemetry Deck: слева SVG VRAM-тахометр, справа матрица железа -->
+        <section class="bento-deck">
+          <!-- Левый модуль: Автомобильный SVG VRAM Tachometer Ring -->
+          <article id="vram-ring-card" class="liquid-glass glass-interactive bento-animate gauge-card">
+            <div class="card-top-row">
+              <span class="hud-label">VRAM ТАХОМЕТР</span>
+              <span id="vram-risk-pill" class="risk-pill risk-ok">В норме</span>
+            </div>
+
+            <div id="vram-ring-wrap" class="gauge-wrap">
+              <svg class="gauge-svg" viewBox="0 0 128 128" aria-label="Загрузка VRAM">
+                <defs>
+                  <linearGradient id="vramGradSafe" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#00E5FF" />
+                    <stop offset="100%" stop-color="#10F5A0" />
+                  </linearGradient>
+                  <linearGradient id="vramGradWarn" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#10F5A0" />
+                    <stop offset="100%" stop-color="#FF9F1C" />
+                  </linearGradient>
+                  <linearGradient id="vramGradDanger" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#FF9F1C" />
+                    <stop offset="100%" stop-color="#FF3B6B" />
+                  </linearGradient>
+                </defs>
+                <!-- Декоративные риски шкалы -->
+                <circle class="gauge-ticks" cx="64" cy="64" r="59" />
+                <!-- Трек -->
+                <circle class="gauge-track" cx="64" cy="64" r="52" />
+                <!-- Активная неоновая дуга -->
+                <circle
+                  id="vram-arc"
+                  class="gauge-arc arc-safe"
+                  cx="64"
+                  cy="64"
+                  r="52"
+                  stroke-dasharray="326.73"
+                  stroke-dashoffset="326.73"
+                />
+              </svg>
+              <div class="gauge-center">
+                <span id="vram-pct" class="gauge-pct">0%</span>
+                <span id="vram-numbers" class="gauge-mb">0 / 0 MB</span>
+              </div>
+            </div>
+
+            <div id="vram-bar-wrap" class="vram-bar-wrap">
+              <div id="vram-bar-fill" class="vram-bar-fill level-safe"></div>
+              <div class="vram-scan-line" aria-hidden="true"></div>
+            </div>
+
+            <div id="vram-extra" class="gauge-footnote">Ожидание расчёта...</div>
+          </article>
+
+          <!-- Правый модуль: Железо + Телеметрия + DLL -->
+          <div class="bento-right">
+            <div class="hw-grid">
+              <article class="liquid-glass glass-interactive bento-animate hw-card">
+                <div class="hw-top">
+                  <span class="hud-label">GPU · DXGI</span>
+                  <span id="gpu-badge" class="hw-chip">—</span>
+                </div>
+                <div id="gpu-name" class="hw-value">Сканирование...</div>
+                <div id="gpu-meta" class="hw-meta">—</div>
+              </article>
+
+              <article class="liquid-glass glass-interactive bento-animate hw-card">
+                <div class="hw-top">
+                  <span class="hud-label">CPU</span>
+                  <span id="cpu-badge" class="hw-chip">—</span>
+                </div>
+                <div id="cpu-name" class="hw-value">Сканирование...</div>
+                <div id="cpu-meta" class="hw-meta">—</div>
+              </article>
+
+              <article class="liquid-glass glass-interactive bento-animate hw-card">
+                <div class="hw-top">
+                  <span class="hud-label">RAM</span>
+                  <span id="ram-badge" class="hw-chip">—</span>
+                </div>
+                <div id="ram-name" class="hw-value">Сканирование...</div>
+                <div id="ram-meta" class="hw-meta">—</div>
+              </article>
+
+              <article class="liquid-glass glass-interactive bento-animate hw-card">
+                <div class="hw-top">
+                  <span class="hud-label">DISPLAY</span>
+                  <span id="mon-badge" class="hw-chip">—</span>
+                </div>
+                <div id="mon-name" class="hw-value">Сканирование...</div>
+                <div id="mon-meta" class="hw-meta">—</div>
+              </article>
+            </div>
+
+            <!-- Полоса телеметрии рендера и найденных DLL -->
+            <div class="liquid-glass bento-animate telemetry-deck">
+              <div class="telemetry-strip">
+                <div class="telemetry-cell">
+                  <span class="cell-label">Внутр. рендер</span>
+                  <span id="chip-render" class="cell-val val-cyan">—</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="cell-label">Апскейлер</span>
+                  <span id="chip-upscaler" class="cell-val val-emerald">—</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="cell-label">Frame Gen</span>
+                  <span id="chip-fg" class="cell-val">—</span>
+                </div>
+                <div class="telemetry-cell">
+                  <span class="cell-label">Лимиты порта</span>
+                  <span id="chip-budgets" class="cell-val">—</span>
+                </div>
+              </div>
+              <div class="dll-row">
+                <span class="hud-label">МОДУЛИ DLL</span>
+                <div id="dll-chips" class="dll-chips"></div>
+              </div>
+            </div>
+
+            <!-- Карточка умной рекомендации под железо -->
+            <section id="rec-band" class="liquid-glass bento-animate rec-card hidden" aria-label="Рекомендация под железо">
+              <div class="rec-top">
+                <div class="rec-title-group">
+                  <span class="rec-kicker">✦ УМНЫЙ ПОДБОР</span>
+                  <span id="rec-tier" class="hw-chip">—</span>
+                </div>
+                <button id="btn-use-rec" type="button" class="btn-glass btn-sm">
+                  Выбрать рекомендованное
+                </button>
+              </div>
+              <p id="rec-summary" class="rec-summary">—</p>
+              <ul id="rec-tips" class="rec-tips"></ul>
+            </section>
+          </div>
+        </section>
+
+        <!-- Выбор пресета с 3D-наклоном + быстрые переключатели -->
+        <section class="controls-block">
+          <div class="preset-bar" role="group" aria-label="Выбор пресета оптимизации">
+            <button type="button" class="liquid-glass glass-interactive preset-btn" data-preset="MAX_FPS" aria-pressed="false">
+              <div class="preset-head">
+                <span class="preset-name">MAX FPS</span>
+                <span class="preset-tag" data-preset-tag="MAX_FPS">1% LOW</span>
+              </div>
+              <span class="preset-sub">Минимальная нагрузка на GPU и VRAM</span>
+            </button>
+
+            <button type="button" class="liquid-glass glass-interactive preset-btn active" data-preset="BALANCED" aria-pressed="true">
+              <div class="preset-head">
+                <span class="preset-name">BALANCED</span>
+                <span class="preset-tag" data-preset-tag="BALANCED">BALANCED</span>
+              </div>
+              <span class="preset-sub">Чёткий DLSS/FSR и стабильный фреймтайм</span>
+            </button>
+
+            <button type="button" class="liquid-glass glass-interactive preset-btn" data-preset="QUALITY" aria-pressed="false">
+              <div class="preset-head">
+                <span class="preset-name">QUALITY</span>
+                <span class="preset-tag" data-preset-tag="QUALITY">VISUAL</span>
+              </div>
+              <span class="preset-sub">Выше тени, вода и дальность при 60+ FPS</span>
+            </button>
+          </div>
+
+          <div class="liquid-glass quick-bar">
+            <div class="pill-group">
+              <span class="hud-label">РАЗРЕШЕНИЕ</span>
+              <div class="pill-row" role="group" aria-label="Выходное разрешение">
+                <button type="button" class="mini-toggle" data-res="1920x1080">1080p</button>
+                <button type="button" class="mini-toggle" data-res="2560x1440">1440p</button>
+                <button type="button" class="mini-toggle" data-res="3440x1440">UW 1440p</button>
+                <button type="button" class="mini-toggle" data-res="3840x2160">4K</button>
+              </div>
+            </div>
+
+            <div class="pill-group">
+              <span class="hud-label">FRAME GEN</span>
+              <div class="pill-row" role="group" aria-label="Генерация кадров">
+                <button type="button" class="mini-toggle active" data-fg="auto">Авто</button>
+                <button type="button" class="mini-toggle" data-fg="fsr">FSR 2x</button>
+                <button type="button" class="mini-toggle" data-fg="dlss">DLSS 2x</button>
+                <button type="button" class="mini-toggle" data-fg="off">Выкл</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Таблица диффа settings.ini -->
+        <section class="liquid-glass diff-section" aria-label="Таблица изменений settings.ini">
+          <div class="diff-head">
+            <div class="diff-head-left">
+              <span class="hud-label">ПАРАМЕТРЫ SETTINGS.INI</span>
+              <div class="filter-tabs" role="tablist">
+                <button id="tab-changed" type="button" class="filter-tab active" data-filter="changed">
+                  Изменения (<span id="count-changed">0</span>)
+                </button>
+                <button id="tab-all" type="button" class="filter-tab" data-filter="all">
+                  Все (<span id="count-all">0</span>)
+                </button>
+              </div>
+            </div>
+            <span id="target-ini-path" class="target-path">—</span>
+          </div>
+
+          <div class="diff-table-wrap">
+            <table class="diff-table">
+              <thead>
+                <tr>
+                  <th>Параметр</th>
+                  <th>Было</th>
+                  <th>Станет</th>
+                </tr>
+              </thead>
+              <tbody id="diff-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Панель действий -->
+        <footer class="action-bar">
+          <button id="btn-apply" type="button" class="btn-apex-cta">
+            <span class="cta-sheen" aria-hidden="true"></span>
+            <span>⚡ Применить пресет</span>
+          </button>
+          <button id="btn-rollback" type="button" class="btn-rollback" disabled>
+            ↺ Откат (0)
+          </button>
+        </footer>
+      </div>
+
+      <!-- ==================== ВКЛАДКА 2: ДИАГНОСТ ==================== -->
+      <div id="view-diagnostics" class="tab-view hidden">
+        <section class="diag-header-band">
+          <div>
+            <h2 class="section-heading">Диагност фризов и крашей</h2>
+            <p id="diag-log-path" class="diag-sub">Анализ last-run.log и launch-error.log</p>
+          </div>
+          <div class="diag-actions">
+            <button id="btn-pick-log" type="button" class="btn-glass">Открыть .log</button>
+            <button id="btn-refresh-log" type="button" class="btn-glass">↻ Обновить</button>
+            <button id="btn-copy-report" type="button" class="btn-glass btn-cyan-ring">Копировать отчёт</button>
+          </div>
+        </section>
+
+        <section class="liquid-glass diag-kpi-card" aria-label="Метрики лога">
+          <div class="telemetry-strip">
+            <div class="telemetry-cell">
+              <span class="cell-label">Фризы (&gt;65 мс)</span>
+              <span id="diag-hitches" class="cell-val val-cyan">0</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="cell-label">Пик / Средний</span>
+              <span id="diag-peak-avg" class="cell-val">0 / 0 ms</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="cell-label">FG паузы</span>
+              <span id="diag-fg-pauses" class="cell-val">0</span>
+            </div>
+            <div class="telemetry-cell">
+              <span class="cell-label">WARN / ERROR</span>
+              <span id="diag-warn-err" class="cell-val val-amber">0 / 0</span>
+            </div>
+          </div>
+
+          <div class="hitch-dist">
+            <div class="dist-item">
+              <span class="dist-label">65–100 ms</span>
+              <div class="dist-bar-bg"><div id="bar-h-low" class="dist-bar-fill"></div></div>
+              <span id="val-h-low" class="dist-num">0</span>
+            </div>
+            <div class="dist-item">
+              <span class="dist-label">100–200 ms</span>
+              <div class="dist-bar-bg"><div id="bar-h-mid" class="dist-bar-fill mid"></div></div>
+              <span id="val-h-mid" class="dist-num">0</span>
+            </div>
+            <div class="dist-item">
+              <span class="dist-label">200+ ms</span>
+              <div class="dist-bar-bg"><div id="bar-h-high" class="dist-bar-fill high"></div></div>
+              <span id="val-h-high" class="dist-num">0</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="diag-findings" id="diag-findings"></section>
+
+        <section class="liquid-glass diff-section">
+          <div class="diff-head">
+            <span class="hud-label">САМЫЕ ТЯЖЁЛЫЕ ФРИЗЫ (TOP WORST HITCHES)</span>
+          </div>
+          <div class="diff-table-wrap">
+            <table class="diff-table">
+              <thead>
+                <tr>
+                  <th>Фреймтайм</th>
+                  <th>Копии ОЗУ (ms / MB)</th>
+                  <th>Фрагмент лога</th>
+                </tr>
+              </thead>
+              <tbody id="diag-hitch-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== ВКЛАДКА 3: ДО / ПОСЛЕ ==================== -->
+      <div id="view-compare" class="tab-view hidden">
+        <section class="diag-header-band">
+          <div>
+            <h2 class="section-heading">Сравнение FPS «До / После»</h2>
+            <p class="diag-sub">Снимай показатели с оверлея F9 в игре и фиксируй реальный прирост</p>
+          </div>
+          <div class="diag-actions">
+            <button id="btn-fill-from-log" type="button" class="btn-glass">Подтянуть из лога</button>
+            <button id="btn-copy-compare" type="button" class="btn-glass btn-cyan-ring">Копировать карточку</button>
+            <button id="btn-clear-compare" type="button" class="btn-glass">Сбросить</button>
+          </div>
+        </section>
+
+        <section class="liquid-glass bench-form">
+          <div class="card-top-row">
+            <span class="hud-label">✦ ЗАПИСЬ ЗАМЕРА (F9)</span>
+            <span class="hw-chip">BEFORE → AFTER</span>
+          </div>
+          <div class="bench-inputs">
+            <label class="bench-field">
+              <span>Заметка / Пресет</span>
+              <input id="in-bench-label" type="text" placeholder="Сток / BALANCED" />
+            </label>
+            <label class="bench-field">
+              <span>Median FPS</span>
+              <input id="in-bench-fps" type="number" step="0.1" min="1" placeholder="42.5" />
+            </label>
+            <label class="bench-field">
+              <span>1% Low FPS</span>
+              <input id="in-bench-low1" type="number" step="0.1" min="1" placeholder="29.0" />
+            </label>
+            <label class="bench-field">
+              <span>Peak VRAM (MB)</span>
+              <input id="in-bench-vram" type="number" step="10" min="0" placeholder="6400" />
+            </label>
+            <label class="bench-field">
+              <span>Фризов (лог)</span>
+              <input id="in-bench-hitches" type="number" step="1" min="0" placeholder="0" />
+            </label>
+          </div>
+          <div class="bench-form-actions">
+            <button id="btn-save-before" type="button" class="btn-rollback">Сохранить «ДО»</button>
+            <button id="btn-save-after" type="button" class="btn-apex-cta">
+              <span class="cta-sheen" aria-hidden="true"></span>
+              <span>Сохранить «ПОСЛЕ» →</span>
+            </button>
+          </div>
+        </section>
+
+        <section id="compare-cards" class="compare-grid"></section>
+      </div>
+    </main>
+
+    <!-- Модалка встроенной инструкции -->
+    <div id="guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+      <div class="modal-card liquid-glass guide-card">
+        <span class="hud-label">QUICK START GUIDE</span>
+        <h2 id="guide-title" class="modal-title">Как пользоваться GTA6 Auto-Tuner</h2>
+        <ol class="guide-steps">
+          <li>
+            <strong>Закрой игру перед настройкой.</strong> Программа сама найдёт твой порт
+            (<code>VODKA</code>, <code>LarpCity</code>, <code>Darner</code>, <code>GimzzyLarp</code>, <code>OceanDrive</code>, <code>Tequila</code>)
+            и файл <code>settings.ini</code>.
+          </li>
+          <li>
+            <strong>Проверь умную рекомендацию.</strong> Утилита сканирует GPU (DXGI VRAM), CPU, RAM и монитор,
+            после чего сразу выбирает оптимальный пресет и считает VRAM-тахометр.
+          </li>
+          <li>
+            <strong>Анти-гостинг на высокой скорости.</strong> На RTX 20/30 и AMD генерация кадров по умолчанию
+            отключена (<code>Выкл</code>), чтобы быстрые машины не двоились снизу экрана.
+          </li>
+          <li>
+            <strong>Диагност и До / После.</strong> Во вкладке <code>Диагност</code> анализируй фризы из
+            <code>last-run.log</code>, а в <code>До / После</code> фиксируй реальный прирост FPS с оверлея <code>F9</code>.
+          </li>
+          <li>
+            <strong>Автобэкап и откат в 1 клик.</strong> Перед каждой записью сохраняется копия (последние 10) —
+            вернуть старый конфиг можно кнопкой <code>↺ Откат</code>.
+          </li>
+        </ol>
+        <div class="modal-actions">
+          <button id="guide-close" type="button" class="btn-glass btn-cyan-ring">Понятно</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Модалка подтверждения отката -->
+    <div id="rollback-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card liquid-glass">
+        <span class="hud-label">ROLLBACK CONFIRMATION</span>
+        <h2 id="modal-title" class="modal-title">Восстановить бэкап?</h2>
+        <p id="modal-desc" class="modal-desc">
+          Будет восстановлен последний сохранённый settings.ini.
+        </p>
+        <div class="modal-actions">
+          <button id="modal-cancel" type="button" class="btn-glass">Отмена</button>
+          <button id="modal-confirm" type="button" class="btn-danger">↺ Восстановить</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

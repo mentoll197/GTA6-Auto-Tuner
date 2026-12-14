@@ -1,0 +1,22 @@
+{
+  "name": "gta6-auto-tuner",
+  "private": true,
+  "version": "0.1.0",
+  "description": "GTA6 Auto-Tuner — Tauri 2.x desktop optimizer",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.5.0",
+    "gsap": "^3.15.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.3"
+  }
+}
