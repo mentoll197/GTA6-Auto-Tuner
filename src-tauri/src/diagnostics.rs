@@ -99,6 +99,40 @@ fn extract_f64_after(line: &str, needle: &str) -> Option<f64> {
     token.parse::<f64>().ok()
 }
 
+/// VODKA и Larp записывают имя выбранного адаптера с кавычками или без них.
+fn selected_adapter(line: &str) -> Option<(&str, Option<u64>)> {
+    let (fields, key) = if let Some((_, fields)) = line.split_once("selected hardware adapter") {
+        (fields, " name=")
+    } else {
+        let (_, fields) = line.split_once("selected high-performance adapter")?;
+        (fields, " adapter=")
+    };
+
+    let (_, value) = fields.split_once(key)?;
+    let name = if let Some(quoted) = value.strip_prefix('"') {
+        quoted.split_once('"')?.0
+    } else {
+        // Имя может содержать пробелы. Следующее поле начинается с «ключ=».
+        let end = value
+            .split_once('=')
+            .and_then(|(prefix, _)| prefix.rfind(char::is_whitespace))
+            .unwrap_or(value.len());
+        value[..end].trim()
+    };
+    if name.is_empty() {
+        return None;
+    }
+
+    let vram = fields.split_whitespace().find_map(|field| {
+        field
+            .strip_prefix("vram_mib=")
+            .or_else(|| field.strip_prefix("vram_mb="))?
+            .parse()
+            .ok()
+    });
+    Some((name, vram))
+}
+
 /// Ищет last-run.log в папке порта или рядом
 pub fn find_default_log(game_dir: Option<&str>) -> Option<PathBuf> {
     let dir = game_dir.map(str::trim).filter(|s| !s.is_empty())?;
@@ -184,16 +218,10 @@ pub fn analyze_log(game_dir: Option<&str>, explicit_log: Option<&str>) -> Result
             }
         }
 
-        if gpu_name.is_none() && line.contains("selected hardware adapter") {
-            if let Some(pos) = line.find("name=\"") {
-                let tail = &line[pos + 6..];
-                let name: String = tail.chars().take_while(|&c| c != '"').collect();
-                if !name.is_empty() {
-                    gpu_name = Some(name);
-                }
-            }
-            if let Some(v) = extract_f64_after(&line, "vram_mib=") {
-                vram_mib = Some(v as u64);
+        if gpu_name.is_none() {
+            if let Some((name, vram)) = selected_adapter(&line) {
+                gpu_name = Some(name.to_owned());
+                vram_mib = vram;
             }
         }
 
@@ -459,4 +487,37 @@ pub fn clear_benchmarks() -> Result<()> {
         fs::remove_file(path)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::selected_adapter;
+
+    #[test]
+    fn reads_selected_hardware_with_or_without_quotes() {
+        let log = "INFO host: selected hardware adapter name=NVIDIA GeForce RTX 5090 D v2 \
+                   luid=0:1 usage=Gameplay vendor=0x10de vram_mib=24035";
+        assert_eq!(
+            selected_adapter(log),
+            Some(("NVIDIA GeForce RTX 5090 D v2", Some(24035)))
+        );
+        let quoted = r#"selected hardware adapter name="AMD Radeon RX 7800 XT" vram_mib=16384"#;
+        assert_eq!(
+            selected_adapter(quoted),
+            Some(("AMD Radeon RX 7800 XT", Some(16384)))
+        );
+    }
+
+    #[test]
+    fn reads_larp_selection_and_ignores_skipped_adapters() {
+        let log = "selected high-performance adapter adapter=Intel Arc B580 \
+                   vendor=0x8086 is_intel=true vram_mb=12288";
+        assert_eq!(selected_adapter(log), Some(("Intel Arc B580", Some(12288))));
+        assert_eq!(selected_adapter("skipping adapter adapter=Other"), None);
+        assert_eq!(selected_adapter("selected hardware adapter subname=A"), None);
+        assert_eq!(
+            selected_adapter("selected hardware adapter name=Test GPU vram_mib=unknown device=27"),
+            Some(("Test GPU", None))
+        );
+    }
 }
